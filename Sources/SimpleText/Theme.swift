@@ -7,6 +7,8 @@ enum Theme {
     static let panel = NSColor(hex: 0x16191E)
     static let lane = NSColor(hex: 0x181B21)
     static let laneAlt = NSColor(hex: 0x1B1F26)
+    static let laneSelected = NSColor(hex: 0x1F2530)
+    static let header = NSColor(hex: 0x14171C)
     static let separator = NSColor(hex: 0x0B0C0F)
     static let text = NSColor(hex: 0xE6E8EC)
     static let textDim = NSColor(hex: 0x8A919E)

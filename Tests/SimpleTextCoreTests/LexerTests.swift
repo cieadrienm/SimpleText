@@ -181,6 +181,15 @@ struct LexerTests {
         #expect(kind(of: "---", in: source, "Markdown") == .meta)
     }
 
+    @Test("Markdown: intraword underscores in snake_case identifiers do not trigger emphasis")
+    func markdownIntrawordUnderscores() {
+        let source = "foo_bar_baz and _italic_ and __bold__ and a__b__c"
+        #expect(kind(of: "_bar_", in: source, "Markdown") == nil)
+        #expect(kind(of: "__b__", in: source, "Markdown") == nil)
+        #expect(kind(of: "_italic_", in: source, "Markdown") == .emphasis)
+        #expect(kind(of: "__bold__", in: source, "Markdown") == .strong)
+    }
+
     @Test("JavaScript, TypeScript, JSON, CSS, Python, Shell, YAML")
     func commonLanguages() {
         #expect(kind(of: "const", in: "const f = async () => `t ${x}`;", "JavaScript") == .keyword)

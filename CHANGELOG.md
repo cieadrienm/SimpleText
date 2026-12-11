@@ -1,5 +1,21 @@
 # Changelog
 
+## À venir
+
+- **Corrections fichiers, Markdown & captures** :
+  - Prise en charge complète des fichiers UTF-16 (LE et BE avec BOM) dans `TextFile.isBinary` : un fichier enregistré en UTF-16 depuis SimpleText se rouvre désormais sans être refusé comme binaire.
+  - Respect de la règle CommonMark pour les tirets bas intralexicaux en Markdown (`foo_bar_baz` n'est plus mis en italique ni masqué en mode balises cachées).
+  - Réinitialisation de `isRichText` à `false` lors de la relecture d'un contenu texte brut dans un document précédemment enrichi.
+  - Correction du rendu `--snapshot` en mode sans écran (détection d'image noire `CGWindowListCreateImage` avec repli automatique `cacheDisplay` + rendu direct des fragments TextKit 2 via `NSTextLayoutFragment.draw(at:in:)`).
+- **Durcissement & mise en page compacte (Passe 2)** :
+  - Normalisation systématique en mémoire (`LineEnding.normalize`) pour les fichiers mixtes à majorité LF contenant quelques `CRLF`/`CR` isolés (garantit l'invariant LF interne sans `\r` résiduel).
+  - Mise à jour atomique dans `SimpleUpdater` (`$STAGED` + `$BACKUP` avec restauration automatique en cas d'échec, via variables d'environnement sans interpolation shell) et comparaison SemVer 2.0 avec pré-versions (`1.0.0 > 1.0.0-beta.1`, `beta.2 > beta.1`).
+  - Garde `.lineLimit(1)` / `.fixedSize` sur la barre d'état et vérification visuelle en fenêtre compacte `900×600` (`--view compact`).
+- **Conformité famille Simple & CLI** :
+  - Ajout des drapeaux CLI `--version` / `-v`, `--help` / `-h`, `--self-test` et `--view about|shortcuts|settings|help`.
+  - Fenêtre *À propos* harmonisée (largeur 650, section *Points forts*, lien cliquable `cie Adrien M (adrien-m.net)`, mention GPL v3+ et zéro télémétrie, badge `↑ MAJ` ambre, date de build).
+  - Barre d'état alignée (`? aide`, `⌘/ raccourcis`, version, puis `↑ MAJ vX` en ambre), Réglages réordonnés (Langue → Mises à jour → Éditeur → Note de confidentialité), palette `Theme.swift` complétée (`laneSelected`, `header`), lien `adrien-m.net/software` dans le `README.md`.
+
 ## 0.11.0 — 2026-10-23
 
 - Présentation › Masquer les balises Markdown (`⌥⌘M`, aussi dans les réglages) : `#`, `**`, `*`, `~~`, `` ` ``, `[ ]`, `(url)` et `>` disparaissent de toutes les lignes sauf celle du curseur, où ils reviennent estompés pour éditer. Le fichier ne change pas.

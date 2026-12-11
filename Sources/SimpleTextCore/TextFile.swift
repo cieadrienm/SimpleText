@@ -76,7 +76,7 @@ public enum TextFileError: LocalizedError {
         switch self {
         case .binary: return L("SimpleText n’ouvre que du texte ; les images, archives et exécutables sont refusés.", "SimpleText only opens text files; images, archives and executables are refused.")
         case .undecodable: return nil
-        case .unencodable: return L("Choisissez UTF-8 dans la barre d’état avant d’enregistrer.", "Choose UTF-8 in the status bar before saving.")
+        case .unencodable: return L("Choisir UTF-8 dans la barre d’état avant d’enregistrer.", "Choose UTF-8 in the status bar before saving.")
         }
     }
 }
@@ -103,8 +103,19 @@ public enum TextFile {
     }
 
     /// A NUL byte in the first 8 KB: text files never have one, binary files almost always do.
+    /// UTF-16 files with a BOM (FF FE / FE FF) naturally contain single NUL bytes and are checked per 16-bit code unit instead.
     public static func isBinary(_ data: Data) -> Bool {
-        data.prefix(8192).contains(0)
+        let head = [UInt8](data.prefix(8192))
+        if head.count >= 2 && ((head[0] == 0xFF && head[1] == 0xFE) || (head[0] == 0xFE && head[1] == 0xFF)) {
+            // Check 16-bit code units after BOM for a UTF-16 NUL (0x0000), which also rejects UTF-32 BOM (FF FE 00 00).
+            var i = 2
+            while i + 1 < head.count {
+                if head[i] == 0 && head[i + 1] == 0 { return true }
+                i += 2
+            }
+            return false
+        }
+        return head.contains(0)
     }
 
     /// Decodes with the byte order mark, else as UTF-8, else `preferred`, else whatever Foundation recognises.
@@ -136,7 +147,7 @@ public enum TextFile {
         guard let (text, usedEncoding) = decoded else { throw TextFileError.undecodable }
         let lineEnding = LineEnding.detect(in: text)
         return DecodedText(
-            text: lineEnding == nil || lineEnding == .lf ? text : LineEnding.normalize(text),
+            text: LineEnding.normalize(text),
             encoding: usedEncoding,
             hasBOM: hasBOM,
             lineEnding: lineEnding

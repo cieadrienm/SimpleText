@@ -152,9 +152,26 @@ public struct MarkdownLexer: Lexer {
                 let double = line.at(i + 1) == c
                 let width = double ? 2 : 1
                 let next = line.at(i + width)
+                // CommonMark rule: underscore emphasis does not open inside words (e.g. foo_bar_baz).
+                if c == 95, i > start, Chars.isWord(line[i - 1]) {
+                    i += width
+                    continue
+                }
                 guard next != 0, !Chars.isSpace(next), next != c else { i += width; continue }
                 let pattern = [UInt16](repeating: c, count: width)
-                if let close = line.find(pattern, from: i + width), !Chars.isSpace(line[close - 1]) {
+                var searchFrom = i + width
+                var matchedClose: Int?
+                while let close = line.find(pattern, from: searchFrom) {
+                    let prevOK = !Chars.isSpace(line[close - 1])
+                    let afterIdx = close + width
+                    let nextOK = c != 95 || afterIdx >= end || !Chars.isWord(line[afterIdx])
+                    if prevOK && nextOK {
+                        matchedClose = close
+                        break
+                    }
+                    searchFrom = close + 1
+                }
+                if let close = matchedClose {
                     tokens.append(Token(double ? .strong : .emphasis, i..<close + width))
                     i = close + width
                 } else {

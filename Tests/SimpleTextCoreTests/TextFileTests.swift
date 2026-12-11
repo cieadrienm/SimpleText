@@ -59,11 +59,35 @@ struct TextFileTests {
         #expect(!TextFile.isBinary(Data()))
     }
 
+    @Test("UTF-16 LE and BE files with BOM are recognised as text, not binary")
+    func utf16BomNotBinary() throws {
+        let sample = "Bonjour SimpleText — été 2026\nLigne 2\n"
+        let leData = try TextFile.encode(sample, encoding: .utf16LittleEndian, bom: true, lineEnding: .lf)
+        let beData = try TextFile.encode(sample, encoding: .utf16BigEndian, bom: true, lineEnding: .lf)
+        #expect(!TextFile.isBinary(leData))
+        #expect(!TextFile.isBinary(beData))
+        let decodedLE = try TextFile.decode(leData)
+        let decodedBE = try TextFile.decode(beData)
+        #expect(decodedLE.text == sample && decodedLE.encoding == .utf16LittleEndian && decodedLE.hasBOM)
+        #expect(decodedBE.text == sample && decodedBE.encoding == .utf16BigEndian && decodedBE.hasBOM)
+        // A UTF-16 BOM followed by an actual UTF-16 NUL code unit (0x0000) is still binary
+        #expect(TextFile.isBinary(Data([0xFF, 0xFE, 0x41, 0x00, 0x00, 0x00])))
+    }
+
     @Test("Writing in an encoding that lacks a character fails instead of losing it")
     func unencodable() {
         #expect(throws: TextFileError.self) {
             try TextFile.encode("été", encoding: .ascii, bom: false, lineEnding: .lf)
         }
+    }
+
+    @Test("Mixed LF-majority files still normalize embedded CRLF and CR in memory")
+    func mixedLFMajorityNormalizesCR() throws {
+        let data = Data("a\nb\nc\nd\r\ne\rf\n".utf8)
+        let decoded = try TextFile.decode(data)
+        #expect(decoded.lineEnding == .lf)
+        #expect(!decoded.text.contains("\r"))
+        #expect(decoded.text == "a\nb\nc\nd\ne\nf\n")
     }
 }
 

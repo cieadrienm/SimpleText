@@ -59,6 +59,7 @@ final class TextDocument: NSDocument {
             return
         }
         if TextFile.isBinary(data) { throw TextFileError.binary }
+        isRichText = false
         let decoded = try TextFile.decode(data, preferred: Preferences.defaultEncoding)
         encoding = decoded.encoding
         hasBOM = decoded.hasBOM

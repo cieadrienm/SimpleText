@@ -16,6 +16,15 @@ struct SimpleUpdaterTests {
         #expect(SimpleUpdater.isNewer(remoteVersion: "1.0.0", remoteBuild: 15, currentVersion: "1.0.0", currentBuild: 10))
         #expect(!SimpleUpdater.isNewer(remoteVersion: "1.0.0", remoteBuild: 10, currentVersion: "1.0.0", currentBuild: 10))
         #expect(!SimpleUpdater.isNewer(remoteVersion: "0.9.0", remoteBuild: 99, currentVersion: "1.0.0", currentBuild: 1))
+
+        // SemVer 2.0 pre-release precedence (G83)
+        #expect(SimpleUpdater.compareVersions("1.0.0", "1.0.0-beta.1") == .orderedDescending)
+        #expect(SimpleUpdater.compareVersions("1.0.0-beta.1", "1.0.0") == .orderedAscending)
+        #expect(SimpleUpdater.compareVersions("1.0.0-beta.2", "1.0.0-beta.1") == .orderedDescending)
+        #expect(SimpleUpdater.compareVersions("1.0.0-rc.1", "1.0.0-beta.9") == .orderedDescending)
+        #expect(SimpleUpdater.isNewer(remoteVersion: "1.0.0", currentVersion: "1.0.0-beta.1"))
+        #expect(!SimpleUpdater.isNewer(remoteVersion: "1.0.0-beta.1", currentVersion: "1.0.0"))
+        #expect(SimpleUpdater.isNewer(remoteVersion: "1.0.0-beta.2", currentVersion: "1.0.0-beta.1"))
     }
 
     @Test("Multi-app and single-app JSON manifest parsing with bilingual release notes")
@@ -198,10 +207,17 @@ struct SimpleUpdaterTests {
         #expect(SimpleUpdater.parseTeamIdentifier(fromCodesignOutput: sampleCodesign) == "ABCDE12345")
         #expect(SimpleUpdater.parseTeamIdentifier(fromCodesignOutput: "TeamIdentifier=not set\n") == nil)
 
-        // Replacement shell script
+        // Atomic replacement shell script with $STAGED + $BACKUP rollback (G83)
+        let swap = SimpleUpdater.makeSwapScript()
+        #expect(swap.contains("STAGED="))
+        #expect(swap.contains("BACKUP="))
+        #expect(swap.contains("mv \"$DEST\" \"$BACKUP\""))
+        #expect(swap.contains("mv \"$BACKUP\" \"$DEST\""))
+        #expect(!swap.contains("rm -rf \"$DEST\""))
         let cmd = SimpleUpdater.replacementShellCommand(newAppPath: "/tmp/stage/SimpleText.app", destinationAppPath: "/Applications/SimpleText.app")
-        #expect(cmd.contains("ditto \"/tmp/stage/SimpleText.app\" \"/Applications/SimpleText.app\""))
-        #expect(cmd.contains("xattr -dr com.apple.quarantine \"/Applications/SimpleText.app\""))
-        #expect(cmd.contains("open \"/Applications/SimpleText.app\""))
+        #expect(cmd.contains("NEW_APP=\"/tmp/stage/SimpleText.app\""))
+        #expect(cmd.contains("DEST=\"/Applications/SimpleText.app\""))
+        #expect(cmd.contains("xattr -dr com.apple.quarantine \"$STAGED\""))
+        #expect(cmd.contains("open \"$DEST\""))
     }
 }

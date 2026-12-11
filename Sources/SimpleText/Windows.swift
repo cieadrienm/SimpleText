@@ -58,7 +58,7 @@ class HostedWindowController {
 final class AboutWindowController: HostedWindowController {
     static let shared = AboutWindowController(
         title: { L("À propos de SimpleText", "About SimpleText") },
-        size: NSSize(width: 580, height: 420),
+        size: NSSize(width: 650, height: 475),
         autosaveName: "SimpleTextAbout"
     )
 
@@ -86,7 +86,7 @@ final class ShortcutsWindowController: HostedWindowController {
 final class SettingsWindowController: HostedWindowController {
     static let shared = SettingsWindowController(
         title: { L("Réglages", "Settings") },
-        size: NSSize(width: 460, height: 610),
+        size: NSSize(width: 460, height: 650),
         autosaveName: "SimpleTextSettings"
     )
 

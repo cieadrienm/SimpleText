@@ -8,7 +8,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 if [ "${SKIP_BUILD:-0}" != "1" ]; then
-    ./Scripts/bundle.sh
+    NOTARIZE="${NOTARIZE:-1}" ./Scripts/bundle.sh
 fi
 
 APP="build/SimpleText.app"

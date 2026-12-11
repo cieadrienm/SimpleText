@@ -32,12 +32,15 @@ struct StatusBar: View {
 
             Text("Ln \(model.line), Col \(model.column)")
                 .foregroundStyle(Theme.textDim.swiftUI)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.line)
 
             if model.selectedCharacters > 0 {
                 Text(selectionText)
                     .foregroundStyle(Theme.cyan.swiftUI)
+                    .lineLimit(1)
                     .transition(.opacity)
             }
 
@@ -50,6 +53,7 @@ struct StatusBar: View {
             if !model.highlighted {
                 Text(L("sans coloration", "no highlighting"))
                     .foregroundStyle(Theme.textFaint.swiftUI)
+                    .lineLimit(1)
                     .help(L("Au-delà de 4 Mo le texte n’est pas colorié", "Above 4 MB, text is not highlighted"))
             }
 
@@ -61,7 +65,7 @@ struct StatusBar: View {
                         Button(TextFile.name(of: encoding)) { actions.pickEncoding(encoding.rawValue) }
                     }
                 } label: {
-                    Text(model.encodingName).foregroundStyle(Theme.textDim.swiftUI)
+                    Text(model.encodingName).foregroundStyle(Theme.textDim.swiftUI).lineLimit(1)
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)
@@ -74,7 +78,7 @@ struct StatusBar: View {
                         Button(ending.label) { actions.pickLineEnding(ending.rawValue) }
                     }
                 } label: {
-                    Text(model.lineEndingName).foregroundStyle(Theme.textDim.swiftUI)
+                    Text(model.lineEndingName).foregroundStyle(Theme.textDim.swiftUI).lineLimit(1)
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)
@@ -84,25 +88,34 @@ struct StatusBar: View {
 
                 Text(model.indentLabel)
                     .foregroundStyle(Theme.textDim.swiftUI)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .help(L("Indentation lue dans le fichier", "Indentation detected in the file"))
             }
 
             divider
 
             HStack(spacing: 12) {
+                statusButton(L("? aide", "? help"), help: L("Ouvrir le guide de SimpleText (⌘?)", "Open the SimpleText guide (⌘?)"), action: actions.showHelp)
+                statusButton(L("⌘/ raccourcis", "⌘/ shortcuts"), help: L("Afficher les raccourcis clavier (⌘/)", "Show keyboard shortcuts (⌘/)"), action: actions.showShortcuts)
+                statusButton(AppVersion.shortLabel, help: L("À propos de \(AppVersion.description)", "About \(AppVersion.description)"), action: actions.showAbout)
                 if let release = SimpleUpdater.shared.availableRelease {
                     Button {
                         actions.showUpdate()
                     } label: {
-                        pill("↑ v\(release.version)", tint: Theme.accent)
+                        Text(L("↑ MAJ v\(release.version)", "↑ Update v\(release.version)"))
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Theme.background.swiftUI)
+                            .lineLimit(1)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Theme.accent.swiftUI))
                     }
                     .buttonStyle(.plain)
                     .help(L("Mise à jour v\(release.version) disponible — cliquer pour installer", "Update v\(release.version) available — click to install"))
                 }
-                statusButton(L("? aide", "? help"), help: L("Ouvrir le guide de SimpleText (⌘?)", "Open the SimpleText guide (⌘?)"), action: actions.showHelp)
-                statusButton(L("⌘/ raccourcis", "⌘/ shortcuts"), help: L("Afficher les raccourcis clavier (⌘/)", "Show keyboard shortcuts (⌘/)"), action: actions.showShortcuts)
-                statusButton(AppVersion.shortLabel, help: L("À propos de \(AppVersion.description)", "About \(AppVersion.description)"), action: actions.showAbout)
             }
+            .fixedSize(horizontal: true, vertical: false)
         }
         .font(.system(size: 10.5, design: .monospaced))
         .foregroundStyle(Theme.textFaint.swiftUI)

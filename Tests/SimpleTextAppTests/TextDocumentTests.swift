@@ -381,4 +381,14 @@ struct RichTextTests {
         #expect(document.isRichText && controller.textView.isRichText)
         #expect(font(at: 0, in: document.textStorage)?.fontName == "Helvetica-Bold")
     }
+
+    @Test("Reading plain text into a rich document resets isRichText to false")
+    func readPlainTextResetsRichText() throws {
+        let document = TextDocument()
+        try document.read(from: Data(Self.rtf.utf8), ofType: TextDocument.rtfType)
+        #expect(document.isRichText)
+        try document.read(from: Data("plain again".utf8), ofType: DocumentController.textType)
+        #expect(!document.isRichText)
+        #expect(document.text == "plain again")
+    }
 }

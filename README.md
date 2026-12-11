@@ -60,7 +60,7 @@ SIMPLETEXT_SNAPSHOT_WINDOW=about .build/debug/SimpleText --snapshot /tmp/a.png  
 
 ## Crédits
 
-**Adrien Mondot · cie Adrien M** — identifiant `net.cieadrienm.simpletext`, licence GPL 3.0 ou ultérieure. Les choix sont dans `DECISIONS.md`, les notes pour les agents dans `CLAUDE.md`.
+**Adrien Mondot · cie Adrien M** — identifiant `net.cieadrienm.simpletext`, licence GPL 3.0 ou ultérieure — [adrien-m.net/software](https://adrien-m.net/software). Les choix sont dans `DECISIONS.md`, les notes pour les agents dans `CLAUDE.md`.
 
 ## Licence
 

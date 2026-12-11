@@ -264,7 +264,7 @@ public final class SimpleUpdater {
             return true
         }
         let args = CommandLine.arguments
-        if args.contains("--snapshot") || args.contains("--help") || args.contains("--version") {
+        if args.contains("--snapshot") || args.contains("--self-test") || args.contains("--help") || args.contains("--version") {
             return true
         }
         let execPath = args.first ?? ""
@@ -505,14 +505,35 @@ public final class SimpleUpdater {
     }
 
     public nonisolated static func compareVersions(_ lhs: String, _ rhs: String) -> ComparisonResult {
-        let leftParts = numericComponents(of: lhs)
-        let rightParts = numericComponents(of: rhs)
-        let count = max(leftParts.count, rightParts.count)
+        let left = parseSemVer(lhs)
+        let right = parseSemVer(rhs)
+        let count = max(left.core.count, right.core.count)
         for i in 0..<count {
-            let l = i < leftParts.count ? leftParts[i] : 0
-            let r = i < rightParts.count ? rightParts[i] : 0
+            let l = i < left.core.count ? left.core[i] : 0
+            let r = i < right.core.count ? right.core[i] : 0
             if l > r { return .orderedDescending }
             if l < r { return .orderedAscending }
+        }
+        switch (left.prerelease.isEmpty, right.prerelease.isEmpty) {
+        case (true, false): return .orderedDescending
+        case (false, true): return .orderedAscending
+        case (false, false):
+            let pCount = max(left.prerelease.count, right.prerelease.count)
+            for i in 0..<pCount {
+                if i >= left.prerelease.count { return .orderedAscending }
+                if i >= right.prerelease.count { return .orderedDescending }
+                let a = left.prerelease[i]
+                let b = right.prerelease[i]
+                if a == b { continue }
+                switch (Int(a), Int(b)) {
+                case let (ai?, bi?): return ai > bi ? .orderedDescending : .orderedAscending
+                case (.some, .none): return .orderedAscending
+                case (.none, .some): return .orderedDescending
+                case (.none, .none): return a > b ? .orderedDescending : .orderedAscending
+                }
+            }
+        case (true, true):
+            break
         }
         return .orderedSame
     }
@@ -532,11 +553,14 @@ public final class SimpleUpdater {
         return false
     }
 
-    private nonisolated static func numericComponents(of version: String) -> [Int] {
+    private nonisolated static func parseSemVer(_ version: String) -> (core: [Int], prerelease: [String]) {
         let clean = normalizeVersion(version)
-        // Strip any pre-release/build suffix after '-' or '+'
-        let core = clean.split(whereSeparator: { $0 == "-" || $0 == "+" }).first.map(String.init) ?? clean
-        return core.split(separator: ".").map { Int($0) ?? 0 }
+        let noBuild = clean.split(separator: "+", maxSplits: 1).first.map(String.init) ?? clean
+        let parts = noBuild.split(separator: "-", maxSplits: 1)
+        let coreStr = parts.first.map(String.init) ?? noBuild
+        let core = coreStr.split(separator: ".").map { Int($0.prefix { $0.isNumber }) ?? 0 }
+        let pre = parts.count > 1 ? parts[1].split(separator: ".").map(String.init) : []
+        return (core, pre)
     }
 
     // MARK: - SHA-256 & Code Signature Verification
@@ -624,10 +648,38 @@ public final class SimpleUpdater {
         return nil
     }
 
+    public nonisolated static func makeSwapScript() -> String {
+        """
+        set -eu
+        i=0
+        while kill -0 "$PID" 2>/dev/null && [ "$i" -lt 50 ]; do
+            sleep 0.2
+            i=$((i + 1))
+        done
+        STAGED="${DEST}.new"
+        BACKUP="${DEST}.bak"
+        rm -rf "$STAGED" "$BACKUP"
+        /usr/bin/ditto "$NEW_APP" "$STAGED"
+        /usr/bin/xattr -dr com.apple.quarantine "$STAGED" 2>/dev/null || true
+        if [ -e "$DEST" ]; then
+            mv "$DEST" "$BACKUP"
+        fi
+        if mv "$STAGED" "$DEST"; then
+            rm -rf "$BACKUP" 2>/dev/null || true
+        else
+            if [ -e "$BACKUP" ]; then mv "$BACKUP" "$DEST" 2>/dev/null || true; fi
+            rm -rf "$STAGED" "$TEMP_DIR" 2>/dev/null || true
+            exit 1
+        fi
+        /usr/bin/open "$DEST"
+        rm -rf "$TEMP_DIR" 2>/dev/null || true
+        """
+    }
+
     public nonisolated static func replacementShellCommand(newAppPath: String, destinationAppPath: String) -> String {
         let escapedDest = destinationAppPath.replacingOccurrences(of: "\"", with: "\\\"")
         let escapedNew = newAppPath.replacingOccurrences(of: "\"", with: "\\\"")
-        return "sleep 0.6; rm -rf \"\(escapedDest)\"; ditto \"\(escapedNew)\" \"\(escapedDest)\"; xattr -dr com.apple.quarantine \"\(escapedDest)\" 2>/dev/null || true; open \"\(escapedDest)\""
+        return "NEW_APP=\"\(escapedNew)\" DEST=\"\(escapedDest)\" PID=0 TEMP_DIR=\"\"\n" + makeSwapScript()
     }
 
     // MARK: - Download and Install
@@ -672,13 +724,15 @@ public final class SimpleUpdater {
                 destinationURL = URL(fileURLWithPath: "/Applications/SimpleText.app")
             }
 
-            let command = Self.replacementShellCommand(
-                newAppPath: newAppURL.path,
-                destinationAppPath: destinationURL.path
-            )
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/sh")
-            process.arguments = ["-c", command]
+            process.arguments = ["-c", Self.makeSwapScript()]
+            var env = ProcessInfo.processInfo.environment
+            env["PID"] = "\(ProcessInfo.processInfo.processIdentifier)"
+            env["NEW_APP"] = newAppURL.path
+            env["DEST"] = destinationURL.path
+            env["TEMP_DIR"] = stagingRoot.path
+            process.environment = env
             process.standardOutput = FileHandle.nullDevice
             process.standardError = FileHandle.nullDevice
             try process.run()

@@ -1,6 +1,6 @@
 import AppKit
 
-/// The version stamped into the bundle by `Scripts/bundle.sh`; "dev" when run from `swift run` or the tests.
+/// The version, build number, and build date stamped into the bundle by `Scripts/bundle.sh`.
 enum AppVersion {
     /// The icon from the bundle, or from the repository when run with `swift run` or the tests.
     static let icon: NSImage = {
@@ -24,12 +24,47 @@ enum AppVersion {
         return build
     }
 
-    /// "v0.9.0" in a bundle, "dev" otherwise.
-    static var shortLabel: String { short == "dev" ? "dev" : "v\(short)" }
+    static var buildDate: String? {
+        if let d = Bundle.main.object(forInfoDictionaryKey: "CFBundleBuildDate") as? String,
+           !d.isEmpty, !d.hasPrefix("@") {
+            return d
+        }
+        guard let url = Bundle.main.executableURL,
+              let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let date = attrs[.modificationDate] as? Date else { return nil }
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.dateFormat = "yyyy-MM-dd HH:mm"
+        return df.string(from: date)
+    }
 
-    /// "SimpleText 0.9.0 (42)" for the clipboard and bug reports.
+    static var buildDateLabel: String {
+        switch (build, buildDate) {
+        case let (b?, d?): return "Build \(b) · \(d)"
+        case let (nil, d?): return "Build · \(d)"
+        case let (b?, nil): return "Build \(b)"
+        case (nil, nil): return ""
+        }
+    }
+
+    /// "v0.11.0 (N)" in a bundle, "dev" otherwise.
+    static var shortLabel: String {
+        if short == "dev" { return "dev" }
+        if let build { return "v\(short) (\(build))" }
+        return "v\(short)"
+    }
+
+    /// "SimpleText 0.11.0 (42) — 2026-11-09 14:15" for the clipboard and bug reports.
     static var description: String {
-        if let build { return "\(name) \(short) (\(build))" }
-        return "\(name) \(short)"
+        let base: String
+        if let build {
+            base = "\(name) \(short) (\(build))"
+        } else {
+            base = "\(name) \(short)"
+        }
+        if let buildDate {
+            return "\(base) — \(buildDate)"
+        }
+        return base
     }
 }

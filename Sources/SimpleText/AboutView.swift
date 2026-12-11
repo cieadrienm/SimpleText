@@ -63,6 +63,12 @@ struct AboutView: View {
                             .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(Theme.text.swiftUI)
                         versionBadge
+                        if !AppVersion.buildDateLabel.isEmpty {
+                            Text(AppVersion.buildDateLabel)
+                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.textFaint.swiftUI)
+                        }
                     }
                     Text(L("Éditeur de texte et de code natif, rapide et léger, pour macOS", "Native, fast and lightweight text and code editor for macOS"))
                         .font(.system(size: 12.5, weight: .medium))
@@ -79,7 +85,7 @@ struct AboutView: View {
             Rectangle().fill(Theme.separator.swiftUI).frame(height: 1)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(L("CE QUE FAIT SIMPLETEXT", "WHAT SIMPLETEXT DOES"))
+                Text(L("POINTS FORTS", "HIGHLIGHTS"))
                     .font(.system(size: 10, weight: .semibold))
                     .kerning(0.8)
                     .foregroundStyle(Theme.textFaint.swiftUI)
@@ -104,7 +110,7 @@ struct AboutView: View {
                             Spacer(minLength: 0)
                         }
                         .padding(11)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .background(RoundedRectangle(cornerRadius: 8).fill(Theme.lane.swiftUI))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
                     }
@@ -114,50 +120,72 @@ struct AboutView: View {
             Rectangle().fill(Theme.separator.swiftUI).frame(height: 1)
 
             HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Button {
-                        NSWorkspace.shared.open(URL(string: "https://adrien-m.net")!)
+                        if let url = URL(string: "https://adrien-m.net") {
+                            NSWorkspace.shared.open(url)
+                        }
                     } label: {
                         HStack(spacing: 4) {
-                            Text("Adrien Mondot · cie Adrien M")
+                            Text("Adrien Mondot ·")
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundStyle(Theme.textDim.swiftUI)
-                            Text("· adrien-m.net ↗")
-                                .font(.system(size: 10.5, weight: .medium))
+                            Text("cie Adrien M (adrien-m.net)")
+                                .font(.system(size: 11, weight: .medium))
+                                .underline()
+                                .foregroundStyle(Theme.accent.swiftUI)
+                            Image(systemName: "arrow.up.right.square")
+                                .font(.system(size: 10, weight: .medium))
                                 .foregroundStyle(Theme.accent.swiftUI)
                         }
                     }
                     .buttonStyle(.plain)
-                    .help("https://adrien-m.net")
-                    Text(L("Licence GPL v3+ · \(AppVersion.bundleIdentifier)", "GPL v3+ License · \(AppVersion.bundleIdentifier)"))
-                        .font(.system(size: 10).monospacedDigit())
+                    .help(L("Ouvrir https://adrien-m.net dans le navigateur", "Open https://adrien-m.net in browser"))
+                    Text(L(
+                        "Licence publique générale GNU (GPL v3+). Zéro dépendance externe, aucune télémétrie.",
+                        "GNU General Public License (GPL v3+). Zero external dependencies, no telemetry."
+                    ))
+                        .font(.system(size: 10))
                         .foregroundStyle(Theme.textFaint.swiftUI)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 Button {
                     close()
                     (NSApp.delegate as? AppDelegate)?.checkForUpdates(nil)
                 } label: {
-                    Label(L("Rechercher des mises à jour…", "Check for Updates…"), systemImage: "arrow.triangle.2.circlepath")
-                        .font(.system(size: 11.5))
+                    if let release = SimpleUpdater.shared.availableRelease {
+                        Text(L("↑ MAJ v\(release.version)", "↑ Update v\(release.version)"))
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Theme.background.swiftUI)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(Theme.accent.swiftUI))
+                    } else {
+                        Label(L("Mises à jour…", "Updates…"), systemImage: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 11.5))
+                    }
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.textDim.swiftUI)
+                .fixedSize()
                 Button {
                     close()
                     HelpWindowController.shared.show()
                 } label: {
-                    Label(L("Aide (⌘?)", "Help (⌘?)"), systemImage: "book.closed")
+                    Label(L("Guide (⌘?)", "Guide (⌘?)"), systemImage: "book.closed")
                         .font(.system(size: 11.5))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.textDim.swiftUI)
+                .fixedSize()
                 Button("OK", action: close)
                     .keyboardShortcut(.defaultAction)
+                    .fixedSize()
             }
         }
         .padding(22)
-        .frame(width: 580)
+        .frame(width: 650)
         .background(Theme.panel.swiftUI)
     }
 
@@ -165,7 +193,7 @@ struct AboutView: View {
         Image(nsImage: AppVersion.icon)
             .resizable()
             .interpolation(.high)
-            .frame(width: 68, height: 68)
+            .frame(width: 72, height: 72)
             .shadow(color: .black.opacity(0.45), radius: 8, x: 0, y: 4)
     }
 
@@ -197,6 +225,7 @@ struct AboutView: View {
             .overlay(Capsule().strokeBorder(Theme.accent.swiftUI.opacity(0.32), lineWidth: 1))
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
         .help(L("Cliquer pour copier « \(AppVersion.description) » dans le presse-papiers", "Click to copy “\(AppVersion.description)” to the clipboard"))
     }
 

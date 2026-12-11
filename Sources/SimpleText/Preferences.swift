@@ -146,6 +146,15 @@ struct SettingsView: View {
                     .frame(width: 240)
                 }
             }
+            section(L("Mises à jour", "Updates")) {
+                HStack(spacing: 12) {
+                    Toggle(L("Vérifier les mises à jour au lancement", "Check for updates on launch"), isOn: $autoCheckUpdates)
+                    Spacer(minLength: 8)
+                    Button(L("Vérifier maintenant…", "Check Now…")) {
+                        (NSApp.delegate as? AppDelegate)?.checkForUpdates(nil)
+                    }
+                }
+            }
             section(L("Texte", "Text")) {
                 row(L("Police", "Font")) {
                     Picker("", selection: $fontName) {
@@ -204,15 +213,14 @@ struct SettingsView: View {
                 }
                 Toggle(L("Afficher les fichiers masqués dans le dialogue d’ouverture", "Show hidden files in the Open dialog"), isOn: $showHiddenFiles)
             }
-            section(L("Mises à jour", "Updates")) {
-                HStack(spacing: 12) {
-                    Toggle(L("Vérifier les mises à jour au lancement", "Check for updates on launch"), isOn: $autoCheckUpdates)
-                    Spacer(minLength: 8)
-                    Button(L("Vérifier maintenant…", "Check Now…")) {
-                        (NSApp.delegate as? AppDelegate)?.checkForUpdates(nil)
-                    }
-                }
-            }
+            Rectangle().fill(Theme.separator.swiftUI).frame(height: 1)
+            Text(L(
+                "Confidentialité : aucune télémétrie. Aucun appel réseau n'est effectué, hormis la vérification quotidienne optionnelle des mises à jour sur api.github.com (ou SIMPLE_UPDATE_URL).",
+                "Privacy: zero telemetry. No network requests are made, except the optional daily update check against api.github.com (or SIMPLE_UPDATE_URL)."
+            ))
+            .font(.system(size: 10))
+            .foregroundStyle(Theme.textFaint.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .onChange(of: language) { _, newValue in
