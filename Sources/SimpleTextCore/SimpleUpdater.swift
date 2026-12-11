@@ -194,7 +194,7 @@ public final class SimpleUpdater {
            !v.isEmpty, !v.hasPrefix("@") {
             return normalizeVersion(v)
         }
-        return "0.11.0"
+        return "0.11.1"
     }
 
     public nonisolated static var currentBuildNumber: Int? {
