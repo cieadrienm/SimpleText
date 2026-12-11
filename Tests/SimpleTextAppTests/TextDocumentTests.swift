@@ -103,6 +103,45 @@ struct TextDocumentTests {
         #expect(document.text == "one {\n  \ntwo\nthree")
         #expect(textView.selectedRange().location == 8)
     }
+
+    @Test("Switching encoding to UTF-16 writes a BOM so the saved file reopens as text, not binary")
+    func utf16EncodingSwitchRoundTrip() throws {
+        let document = TextDocument()
+        document.replaceText(with: "Bonjour SimpleText\nLigne 2\n")
+        try document.setEncoding(.utf16LittleEndian)
+        let dataLE = try document.data(ofType: DocumentController.textType)
+        #expect(!TextFile.isBinary(dataLE))
+        let reopenedLE = TextDocument()
+        try reopenedLE.read(from: dataLE, ofType: DocumentController.textType)
+        #expect(reopenedLE.text == "Bonjour SimpleText\nLigne 2\n")
+        #expect(reopenedLE.encoding == .utf16LittleEndian)
+        #expect(reopenedLE.hasBOM)
+
+        try document.setEncoding(.utf16BigEndian)
+        let dataBE = try document.data(ofType: DocumentController.textType)
+        #expect(!TextFile.isBinary(dataBE))
+        let reopenedBE = TextDocument()
+        try reopenedBE.read(from: dataBE, ofType: DocumentController.textType)
+        #expect(reopenedBE.text == "Bonjour SimpleText\nLigne 2\n")
+        #expect(reopenedBE.encoding == .utf16BigEndian)
+    }
+
+    @Test("Go to line parses optional line:column targets with whitespace")
+    func goToLineAndColumn() {
+        let document = TextDocument()
+        document.replaceText(with: "alpha\nbeta gamma\nomega")
+        let controller = EditorViewController(document: document)
+        controller.loadView()
+        let textView = controller.textView!
+        let index = controller.lineIndex()
+        let parsed1 = EditorViewController.parseLineColumn(" 2:6 ")
+        #expect(parsed1?.line == 2 && parsed1?.column == 6)
+        let parsed2 = EditorViewController.parseLineColumn("3")
+        #expect(parsed2?.line == 3 && parsed2?.column == 1)
+        #expect(EditorViewController.parseLineColumn("abc") == nil)
+        textView.goTo(line: 2, column: 6, index: index)
+        #expect(textView.selectedRange().location == 11) // "alpha\n" (6) + 5 = offset 11
+    }
 }
 
 @Suite("Syntax highlighting in the editor")
@@ -390,5 +429,17 @@ struct RichTextTests {
         try document.read(from: Data("plain again".utf8), ofType: DocumentController.textType)
         #expect(!document.isRichText)
         #expect(document.text == "plain again")
+    }
+
+    @Test("Standalone Markdown inline code span covering an entire line still receives background styling")
+    func markdownStandaloneCodeSpan() {
+        let document = TextDocument()
+        document.languageOverride = Language.named("Markdown")
+        document.replaceText(with: "`standalone`")
+        let controller = EditorViewController(document: document)
+        controller.loadView()
+        controller.highlighter.flush()
+        #expect(document.textStorage.attribute(.backgroundColor, at: 2, effectiveRange: nil) as? NSColor == Theme.laneAlt)
+        #expect(document.textStorage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == Theme.textFaint)
     }
 }

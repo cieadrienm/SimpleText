@@ -2,6 +2,15 @@
 
 ## À venir
 
+- **Fiabilité Markdown, encodages & TextKit 2 (Passe 3)** :
+  - Conservation complète de l’état multi-lignes des lexers embarqués dans les blocs de code Markdown (chaînes multi-lignes Swift/Python, commentaires imbriqués) via un champ `LexState.fence` dédié, et respect strict de CommonMark 4.5 pour la fermeture des clôtures (` ``` ` avec texte suiveur ne ferme plus prématurément le bloc).
+  - Prise en charge des parenthèses équilibrées dans les URL de liens Markdown (`[Swift](https://…/Swift_(programming_language))`) et mise en forme des spans de code occupant toute une ligne (`` `code` ``).
+  - Écriture automatique du BOM lors du passage explicite en UTF-16 LE/BE (`TextDocument.setEncoding`), garantissant qu’un fichier UTF-16 enregistré par SimpleText se rouvre toujours comme texte et non comme binaire.
+  - Surlignage incrémental optimisé : découpage par tranches de 65 536 unités sur les collages massifs, court-circuit RTF, bornage de `GenericLexer`, filtrage des notifications `UserDefaults` redondantes lors du redimensionnement et synchronisation en direct de la gouttière (`frameDidChangeNotification`).
+- **Ergonomie & accessibilité (Passe 3)** :
+  - `Aller à la ligne` (`⌘L`) accepte désormais la syntaxe `ligne:colonne` (ex. `42:10`) avec tolérance aux espaces.
+  - Chiffres tabulaires (`.monospacedDigit()`) sur tous les compteurs de la barre d’état, libellés d’accessibilité (`.accessibilityLabel`) sur la barre d’état et *À propos*, et date de build propre hors bundle.
+
 - **Corrections fichiers, Markdown & captures** :
   - Prise en charge complète des fichiers UTF-16 (LE et BE avec BOM) dans `TextFile.isBinary` : un fichier enregistré en UTF-16 depuis SimpleText se rouvre désormais sans être refusé comme binaire.
   - Respect de la règle CommonMark pour les tirets bas intralexicaux en Markdown (`foo_bar_baz` n'est plus mis en italique ni masqué en mode balises cachées).

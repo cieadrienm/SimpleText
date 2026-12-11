@@ -64,8 +64,9 @@ final class EditorViewController: NSViewController, NSTextViewDelegate, NSMenuIt
         gutter.lineIndexProvider = { [unowned self] in lineIndex() }
         gutter.onThicknessChange = { [weak self] width in self?.updateGutterWidth(width) }
         gutter.translatesAutoresizingMaskIntoConstraints = false
-        // The gutter follows the scroll position.
+        // The gutter follows both scroll position and live window resize (for wrapped lines).
         scrollView.contentView.postsBoundsChangedNotifications = true
+        scrollView.contentView.postsFrameChangedNotifications = true
 
         statusHost = NSHostingView(rootView: StatusBar(model: model, actions: statusActions()))
         statusHost.translatesAutoresizingMaskIntoConstraints = false
@@ -112,6 +113,9 @@ final class EditorViewController: NSViewController, NSTextViewDelegate, NSMenuIt
         observers.append(center.addObserver(forName: NSView.boundsDidChangeNotification, object: scrollView.contentView, queue: .main) { [weak self] _ in
             self?.gutter.needsDisplay = true
         })
+        observers.append(center.addObserver(forName: NSView.frameDidChangeNotification, object: scrollView.contentView, queue: .main) { [weak self] _ in
+            self?.gutter.needsDisplay = true
+        })
         observers.append(center.addObserver(forName: TextDocument.textDidReload, object: document, queue: .main) { [weak self] _ in
             self?.documentDidReload()
         })
@@ -125,30 +129,53 @@ final class EditorViewController: NSViewController, NSTextViewDelegate, NSMenuIt
 
     private var lastAppliedFont: NSFont?
     private var lastWordWrap: Bool?
+    private var lastShowLineNumbers: Bool?
 
     func applyPreferences() {
+        var gutterDirty = false
         let font = Preferences.editorFont
         if lastAppliedFont != font || textView.tabWidth != Preferences.tabWidth {
             textView.applyFont(font, tabWidth: Preferences.tabWidth)
             highlighter.baseFont = font
             lastAppliedFont = font
             gutter.font = NSFont.monospacedDigitSystemFont(ofSize: max(9, font.pointSize - 2), weight: .regular)
+            gutterDirty = true
         }
-        textView.highlightCurrentLine = Preferences.highlightCurrentLine
-        textView.autoIndent = Preferences.autoIndent
-        highlighter.hidesMarkup = Preferences.hideMarkdownMarkup
-        if textView.indentStyleFromPreferences {
+        if textView.highlightCurrentLine != Preferences.highlightCurrentLine {
+            textView.highlightCurrentLine = Preferences.highlightCurrentLine
+            gutterDirty = true
+        }
+        if textView.autoIndent != Preferences.autoIndent {
+            textView.autoIndent = Preferences.autoIndent
+        }
+        if highlighter.hidesMarkup != Preferences.hideMarkdownMarkup {
+            highlighter.hidesMarkup = Preferences.hideMarkdownMarkup
+        }
+        if textView.indentStyleFromPreferences, textView.indentStyle != Preferences.indentStyle {
             textView.indentStyle = Preferences.indentStyle
         }
-        model.indentLabel = textView.indentStyle.label
-        model.languageName = document.isRichText ? "RTF" : document.language.displayName
+        let nextIndentLabel = textView.indentStyle.label
+        if model.indentLabel != nextIndentLabel {
+            model.indentLabel = nextIndentLabel
+        }
+        let nextLangName = document.isRichText ? "RTF" : document.language.displayName
+        if model.languageName != nextLangName {
+            model.languageName = nextLangName
+        }
         // Defaults change on every window move (frame autosave): only a real change re-tiles the text.
         if lastWordWrap != Preferences.wordWrap {
             lastWordWrap = Preferences.wordWrap
             applyWordWrap(Preferences.wordWrap)
+            gutterDirty = true
         }
-        gutter.invalidate()
-        updateGutterWidth(gutter.thickness)
+        if lastShowLineNumbers != Preferences.showLineNumbers {
+            lastShowLineNumbers = Preferences.showLineNumbers
+            gutterDirty = true
+        }
+        if gutterDirty {
+            gutter.invalidate()
+            updateGutterWidth(gutter.thickness)
+        }
     }
 
     private func updateGutterWidth(_ width: CGFloat) {
@@ -349,21 +376,35 @@ final class EditorViewController: NSViewController, NSTextViewDelegate, NSMenuIt
         target.convert(toRichText: !document.isRichText)
     }
 
+    static func parseLineColumn(_ raw: String) -> (line: Int, column: Int)? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let parts = trimmed.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard let line = Int(parts[0].trimmingCharacters(in: .whitespaces)), line >= 1 else { return nil }
+        if parts.count == 2 {
+            let colStr = parts[1].trimmingCharacters(in: .whitespaces)
+            let col = Int(colStr) ?? 1
+            return (line, max(1, col))
+        }
+        return (line, 1)
+    }
+
     @objc func goToLine(_ sender: Any?) {
         guard let window = view.window else { return }
         let alert = NSAlert()
         alert.messageText = L("Aller à la ligne", "Go to Line")
-        alert.informativeText = L("Numéro de ligne, de 1 à \(lineIndex().lineCount).", "Line number, from 1 to \(lineIndex().lineCount).")
+        alert.informativeText = L("Numéro de ligne (ou ligne:colonne), de 1 à \(lineIndex().lineCount).", "Line number (or line:column), from 1 to \(lineIndex().lineCount).")
         alert.addButton(withTitle: L("Aller", "Go"))
         alert.addButton(withTitle: L("Annuler", "Cancel"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 160, height: 24))
-        field.placeholderString = "\(model.line)"
+        field.placeholderString = "\(model.line):\(model.column)"
         field.alignment = .right
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         alert.beginSheetModal(for: window) { [weak self] response in
-            guard response == .alertFirstButtonReturn, let self, let line = Int(field.stringValue) else { return }
-            textView.goTo(line: line, index: lineIndex())
+            guard response == .alertFirstButtonReturn, let self,
+                  let target = Self.parseLineColumn(field.stringValue) else { return }
+            textView.goTo(line: target.line, column: target.column, index: lineIndex())
         }
     }
 

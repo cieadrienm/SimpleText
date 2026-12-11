@@ -140,6 +140,7 @@ struct AboutView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(L("Ouvrir le site cie Adrien M", "Open cie Adrien M website"))
                     .help(L("Ouvrir https://adrien-m.net dans le navigateur", "Open https://adrien-m.net in browser"))
                     Text(L(
                         "Licence publique générale GNU (GPL v3+). Zéro dépendance externe, aucune télémétrie.",
@@ -169,6 +170,7 @@ struct AboutView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.textDim.swiftUI)
                 .fixedSize()
+                .accessibilityLabel(L("Rechercher des mises à jour", "Check for Updates"))
                 Button {
                     close()
                     HelpWindowController.shared.show()
@@ -179,6 +181,7 @@ struct AboutView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.textDim.swiftUI)
                 .fixedSize()
+                .accessibilityLabel(L("Guide d’utilisation", "User Guide"))
                 Button("OK", action: close)
                     .keyboardShortcut(.defaultAction)
                     .fixedSize()
@@ -226,6 +229,7 @@ struct AboutView: View {
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
+        .accessibilityLabel(L("Copier la version \(AppVersion.description)", "Copy version \(AppVersion.description)"))
         .help(L("Cliquer pour copier « \(AppVersion.description) » dans le presse-papiers", "Click to copy “\(AppVersion.description)” to the clipboard"))
     }
 

@@ -157,7 +157,7 @@ final class TextDocument: NSDocument {
                 throw TextFileError.unencodable(newEncoding)
             }
             encoding = newEncoding
-            hasBOM = false
+            hasBOM = (newEncoding == .utf16LittleEndian || newEncoding == .utf16BigEndian)
             updateChangeCount(.changeDone)
         }
         NotificationCenter.default.post(name: Self.encodingDidChange, object: self)

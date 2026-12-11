@@ -18,35 +18,9 @@ enum Snapshot {
     }
     """
 
-    /// Returns true if `image` contains at least one non-black pixel (Screen Recording denied returns solid black).
-    private static func hasVisiblePixels(_ image: CGImage) -> Bool {
-        let w = min(image.width, 64), h = min(image.height, 64)
-        guard w > 0, h > 0 else { return false }
-        var pixels = [UInt8](repeating: 0, count: w * h * 4)
-        guard let ctx = CGContext(
-            data: &pixels,
-            width: w,
-            height: h,
-            bitsPerComponent: 8,
-            bytesPerRow: w * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return false }
-        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-        for i in stride(from: 0, to: pixels.count, by: 4) {
-            if pixels[i] > 2 || pixels[i + 1] > 2 || pixels[i + 2] > 2 { return true }
-        }
-        return false
-    }
-
-    /// What the window server shows (title bar included); falls back to view cache + TextKit 2 fragment
-    /// drawing when the window is off screen or Screen Recording permission returns a blank image.
+    /// Renders the window's content view into PNG, compositing TextKit 2 layout fragments directly
+    /// (since `cacheDisplay` omits TextKit 2 viewport sublayers) without deprecated window-server capture APIs.
     static func render(_ window: NSWindow) -> Data? {
-        let windowID = CGWindowID(window.windowNumber)
-        if let image = CGWindowListCreateImage(.null, .optionIncludingWindow, windowID, [.boundsIgnoreFraming, .bestResolution]),
-           image.width > 1, hasVisiblePixels(image) {
-            return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
-        }
         guard let view = window.contentView,
               view.bounds.width > 1, view.bounds.height > 1,
               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }

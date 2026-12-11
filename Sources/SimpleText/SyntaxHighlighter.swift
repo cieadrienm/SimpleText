@@ -49,7 +49,7 @@ final class SyntaxHighlighter {
 
     /// Lexes one line again now, merged with whatever edit is still pending.
     private func restyle(_ line: Int) {
-        guard line < lineStarts.count else { return }
+        guard line >= 0, line < lineStarts.count else { return }
         dirtyFirst = min(dirtyFirst ?? line, line)
         dirtyLast = max(dirtyLast, line)
         relexDirtyLines()
@@ -111,10 +111,16 @@ final class SyntaxHighlighter {
     /// Keeps the index in step with an edit: starts inside the replaced text go, starts of the new
     /// text come, every later start shifts. Nothing is lexed here; that waits for the run loop.
     private func storageDidChange() {
-        guard storage.editedMask.contains(.editedCharacters) else { return }
+        guard isActive, storage.editedMask.contains(.editedCharacters) else { return }
         let edited = storage.editedRange
         let delta = storage.changeInLength
-        let oldRange = NSRange(location: edited.location, length: edited.length - delta)
+        guard edited.location != NSNotFound else { return }
+        let oldLength = edited.length - delta
+        guard oldLength >= 0 else {
+            rebuildIndex()
+            return
+        }
+        let oldRange = NSRange(location: edited.location, length: oldLength)
         let firstLine = line(containing: oldRange.location)
 
         // Old starts whose newline lay inside the replaced range.
@@ -125,9 +131,18 @@ final class SyntaxHighlighter {
 
         var newStarts: [Int] = []
         if edited.length > 0 {
-            var buffer = [UInt16](repeating: 0, count: edited.length)
-            (storage.string as NSString).getCharacters(&buffer, range: edited)
-            for (i, unit) in buffer.enumerated() where unit == 10 { newStarts.append(edited.location + i + 1) }
+            let text = storage.string as NSString
+            let chunkMax = min(edited.length, 65_536)
+            var buffer = [UInt16](repeating: 0, count: chunkMax)
+            var scanned = 0
+            while scanned < edited.length {
+                let take = min(chunkMax, edited.length - scanned)
+                text.getCharacters(&buffer, range: NSRange(location: edited.location + scanned, length: take))
+                for i in 0..<take where buffer[i] == 10 {
+                    newStarts.append(edited.location + scanned + i + 1)
+                }
+                scanned += take
+            }
         }
         for k in removeTo..<lineStarts.count { lineStarts[k] += delta }
         lineStarts.replaceSubrange(removeFrom..<removeTo, with: newStarts)
@@ -285,9 +300,9 @@ final class SyntaxHighlighter {
         case .strikethrough:
             storage.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: range)
             fade(2, 2)
-        case .codeSpan where token.range.count < line.count:
+        case .codeSpan where token.range.count >= 2 && token.range.lowerBound >= line.startIndex && token.range.upperBound <= line.endIndex && line[token.range.lowerBound] == 96 && line[token.range.upperBound - 1] == 96:
             var ticks = 0
-            while token.range.lowerBound + ticks < line.endIndex, line[token.range.lowerBound + ticks] == 96 { ticks += 1 }
+            while token.range.lowerBound + ticks < token.range.upperBound, line[token.range.lowerBound + ticks] == 96 { ticks += 1 }
             storage.addAttribute(.backgroundColor, value: Theme.laneAlt, range: range)
             fade(ticks, ticks)
         case .link:

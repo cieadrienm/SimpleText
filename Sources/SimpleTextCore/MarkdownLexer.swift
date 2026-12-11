@@ -19,18 +19,24 @@ public struct MarkdownLexer: Lexer {
         let end = line.endIndex
 
         if state.mode == 1 {
-            if fenceLength(line, at: start) >= Int(state.innerAux & 0xFF), fenceLength(line, at: start) > 0,
-               line.at(start) == (state.innerAux >> 8 == 1 ? Self.fenceTilde : Self.fenceTick) {
+            let closingLen = fenceLength(line, at: start)
+            let expectedChar = (state.fence >> 8) == 1 ? Self.fenceTilde : Self.fenceTick
+            let minLen = max(3, Int(state.fence & 0xFF))
+            // CommonMark 4.5: a closing code fence must match the opening fence character,
+            // be at least as long, and have only optional trailing spaces/tabs.
+            if closingLen >= minLen,
+               line.at(start) == expectedChar,
+               line.firstNonBlank(from: start + closingLen) == end {
                 state = .initial
                 return [Token(.meta, line.startIndex..<end)]
             }
             if state.aux > 0, let language = Lexers.language(at: state.aux - 1), let lexer = Lexers.lexer(for: language) {
                 var inner = LexState()
                 inner.mode = state.inner
-                let fenceInfo = state.innerAux
+                inner.aux = state.innerAux
                 let result = lexer.tokenize(line, state: &inner)
                 state.inner = inner.mode
-                state.innerAux = fenceInfo
+                state.innerAux = inner.aux
                 return result
             }
             return line.isEmpty ? [] : [Token(.codeSpan, line.startIndex..<end)]
@@ -58,7 +64,8 @@ public struct MarkdownLexer: Lexer {
             state.mode = 1
             state.aux = name.isEmpty ? 0 : UInt16(Lexers.languageIndex(forFence: name).map { $0 + 1 } ?? 0)
             state.inner = 0
-            state.innerAux = UInt16(fence & 0xFF) | (c == Self.fenceTilde ? 0x100 : 0)
+            state.innerAux = 0
+            state.fence = UInt16(min(fence, 255)) | (c == Self.fenceTilde ? 0x100 : 0)
             tokens.append(Token(.meta, line.startIndex..<infoStart))
             if infoEnd > infoStart { tokens.append(Token(.attribute, infoStart..<infoEnd)) }
             return tokens
@@ -189,7 +196,7 @@ public struct MarkdownLexer: Lexer {
             case 33 /* ! */ where line.at(i + 1) == 91, 91 /* [ */:
                 let textStart = c == 33 ? i + 1 : i
                 guard let textEnd = line.find([93], from: textStart + 1) else { i += 1; continue }
-                if line.at(textEnd + 1) == 40, let urlEnd = line.find([41], from: textEnd + 2) {
+                if line.at(textEnd + 1) == 40, let urlEnd = findBalancedParenClose(line, from: textEnd + 2) {
                     tokens.append(Token(.link, i..<textEnd + 1))
                     tokens.append(Token(.meta, textEnd + 1..<urlEnd + 1))
                     i = urlEnd + 1
@@ -218,5 +225,26 @@ public struct MarkdownLexer: Lexer {
             }
         }
         return tokens
+    }
+
+    /// Finds the matching `)` for a Markdown link URL starting after `(`, handling nested balanced parentheses.
+    private func findBalancedParenClose(_ line: Line, from start: Int) -> Int? {
+        var depth = 1
+        var j = start
+        while j < line.endIndex {
+            let u = line[j]
+            if u == 92 /* \ */, j + 1 < line.endIndex {
+                j += 2
+                continue
+            }
+            if u == 40 /* ( */ {
+                depth += 1
+            } else if u == 41 /* ) */ {
+                depth -= 1
+                if depth == 0 { return j }
+            }
+            j += 1
+        }
+        return nil
     }
 }

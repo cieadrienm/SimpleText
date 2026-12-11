@@ -51,6 +51,7 @@ public struct LexState: Hashable, Sendable {
     public var aux: UInt16 = 0
     public var inner: UInt8 = 0
     public var innerAux: UInt16 = 0
+    public var fence: UInt16 = 0
 
     public init() {}
 
@@ -236,11 +237,14 @@ public struct GenericLexer: Lexer {
             let start = i
             i = scanBlockComment(line, from: i, close: block.close, open: block.open, state: &state)
             tokens.append(Token(.comment, start..<i))
-        } else if state.mode == 2 {
+        } else if state.mode == 2, Int(state.aux) < syntax.strings.count {
             let rule = syntax.strings[Int(state.aux)]
             let start = i
             i = scanString(line, from: i, rule: rule, opened: true, state: &state)
             tokens.append(Token(.string, start..<i))
+        } else if state.mode == 2 {
+            state.mode = 0
+            state.aux = 0
         }
 
         var lineStart = true

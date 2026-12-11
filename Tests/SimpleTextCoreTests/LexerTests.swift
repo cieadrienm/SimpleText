@@ -190,6 +190,40 @@ struct LexerTests {
         #expect(kind(of: "__bold__", in: source, "Markdown") == .strong)
     }
 
+    @Test("Markdown: fenced code preserves multi-line inner state and obeys CommonMark closing rules")
+    func markdownFencedCodeEdgeCases() {
+        // 1. Swift multi-line string (rule index != 0) & nested block comment inside ```swift fence
+        let swiftFence = """
+        ```swift
+        let s = \"\"\"
+        let insideString = 1
+        \"\"\"
+        /* outer /* inner */
+        stillComment */
+        let afterFence = 2
+        ```
+        """
+        #expect(kind(of: "let insideString = 1", in: swiftFence, "Markdown") == .string)
+        #expect(kind(of: "stillComment */", in: swiftFence, "Markdown") == .comment)
+        #expect(kind(of: "let", in: "```swift\nlet s = \"\"\"\nx\n\"\"\"\nlet after = 2\n```", "Markdown") == .keyword)
+
+        // 2. Trailing text on a backtick line inside a fence must NOT close the fence (CommonMark 4.5)
+        let nestedFence = """
+        ```
+        ```swift
+        stillInsideCode
+        ```
+        """
+        #expect(kind(of: "stillInsideCode", in: nestedFence, "Markdown") == .codeSpan)
+    }
+
+    @Test("Markdown: link URLs with balanced parentheses stay intact")
+    func markdownBalancedParenLink() {
+        let source = "See [Swift](https://en.wikipedia.org/wiki/Swift_(programming_language)) here"
+        #expect(kind(of: "[Swift]", in: source, "Markdown") == .link)
+        #expect(kind(of: "(https://en.wikipedia.org/wiki/Swift_(programming_language))", in: source, "Markdown") == .meta)
+    }
+
     @Test("JavaScript, TypeScript, JSON, CSS, Python, Shell, YAML")
     func commonLanguages() {
         #expect(kind(of: "const", in: "const f = async () => `t ${x}`;", "JavaScript") == .keyword)

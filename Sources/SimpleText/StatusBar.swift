@@ -27,18 +27,22 @@ struct StatusBar: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .accessibilityLabel(L("Langage : \(model.languageName)", "Language: \(model.languageName)"))
                 .help(L("Langage de coloration de ce document", "Syntax highlighting language for this document"))
             }
 
             Text("Ln \(model.line), Col \(model.column)")
+                .monospacedDigit()
                 .foregroundStyle(Theme.textDim.swiftUI)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.line)
+                .accessibilityLabel(L("Ligne \(model.line), colonne \(model.column)", "Line \(model.line), column \(model.column)"))
 
             if model.selectedCharacters > 0 {
                 Text(selectionText)
+                    .monospacedDigit()
                     .foregroundStyle(Theme.cyan.swiftUI)
                     .lineLimit(1)
                     .transition(.opacity)
@@ -47,6 +51,7 @@ struct StatusBar: View {
             Spacer(minLength: 8)
 
             Text(countsText)
+                .monospacedDigit()
                 .foregroundStyle(Theme.textFaint.swiftUI)
                 .lineLimit(1)
 
@@ -71,6 +76,7 @@ struct StatusBar: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .accessibilityLabel(L("Encodage : \(model.encodingName)", "Encoding: \(model.encodingName)"))
                 .help(L("Encodage du fichier ; un document non modifié est relu dans l’encodage choisi", "File encoding; an unmodified document is reloaded in the chosen encoding"))
 
                 Menu {
@@ -84,9 +90,11 @@ struct StatusBar: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .accessibilityLabel(L("Fins de ligne : \(model.lineEndingName)", "Line endings: \(model.lineEndingName)"))
                 .help(L("Fins de ligne écrites à l’enregistrement", "Line endings written when saving"))
 
                 Text(model.indentLabel)
+                    .monospacedDigit()
                     .foregroundStyle(Theme.textDim.swiftUI)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
@@ -104,7 +112,7 @@ struct StatusBar: View {
                         actions.showUpdate()
                     } label: {
                         Text(L("↑ MAJ v\(release.version)", "↑ Update v\(release.version)"))
-                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced).monospacedDigit())
                             .foregroundStyle(Theme.background.swiftUI)
                             .lineLimit(1)
                             .padding(.horizontal, 6)
@@ -112,12 +120,13 @@ struct StatusBar: View {
                             .background(Capsule().fill(Theme.accent.swiftUI))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(L("Mise à jour version \(release.version) disponible", "Update version \(release.version) available"))
                     .help(L("Mise à jour v\(release.version) disponible — cliquer pour installer", "Update v\(release.version) available — click to install"))
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
         }
-        .font(.system(size: 10.5, design: .monospaced))
+        .font(.system(size: 10.5, design: .monospaced).monospacedDigit())
         .foregroundStyle(Theme.textFaint.swiftUI)
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity)
@@ -157,6 +166,7 @@ struct StatusBar: View {
             Text(title)
         }
         .buttonStyle(StatusButtonStyle())
+        .accessibilityLabel(help)
         .help(help)
     }
 }

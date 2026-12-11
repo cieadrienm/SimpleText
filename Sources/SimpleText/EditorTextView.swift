@@ -101,9 +101,17 @@ final class EditorTextView: NSTextView {
         }
     }
 
-    func goTo(line: Int, index: LineIndex) {
+    func goTo(line: Int, column: Int = 1, index: LineIndex) {
         let target = max(1, min(line, index.lineCount)) - 1
-        let offset = index.start(ofLine: target)
+        let lineStart = index.start(ofLine: target)
+        let lineEnd: Int
+        if target + 1 < index.lineCount {
+            lineEnd = max(lineStart, index.start(ofLine: target + 1) - 1)
+        } else {
+            lineEnd = nsString.length
+        }
+        let colOffset = max(0, column - 1)
+        let offset = min(lineStart + colOffset, lineEnd)
         setSelectedRange(NSRange(location: offset, length: 0))
         scrollRangeToVisible(selectedRange())
         centerSelectionInVisibleArea(nil)
