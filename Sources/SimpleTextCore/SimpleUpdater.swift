@@ -711,10 +711,14 @@ public final class SimpleUpdater {
 
             state = .installing(targetRelease)
 
-            try Self.verifySHA256(fileURL: zipURL, expected: targetRelease.sha256)
-            try Self.extractArchive(zipURL: zipURL, to: extractDir)
-            let newAppURL = try Self.findAppBundle(in: extractDir)
-            try Self.verifyCodeSignature(of: newAppURL)
+            let expectedSHA = targetRelease.sha256
+            let newAppURL = try await Task.detached(priority: .userInitiated) {
+                try Self.verifySHA256(fileURL: zipURL, expected: expectedSHA)
+                try Self.extractArchive(zipURL: zipURL, to: extractDir)
+                let appURL = try Self.findAppBundle(in: extractDir)
+                try Self.verifyCodeSignature(of: appURL)
+                return appURL
+            }.value
 
             let currentBundleURL = Bundle.main.bundleURL
             let destinationURL: URL
@@ -763,12 +767,20 @@ public final class SimpleUpdater {
         process.standardError = errPipe
         do {
             try process.run()
-            process.waitUntilExit()
         } catch {
             return ProcessOutput(exitCode: -1, stdout: "", stderr: error.localizedDescription)
         }
-        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+        // Drain both pipes concurrently before waitUntilExit() to prevent >64 KB pipe buffer deadlocks.
+        let group = DispatchGroup()
+        var outData = Data()
+        group.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+            group.leave()
+        }
         let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        group.wait()
+        process.waitUntilExit()
         return ProcessOutput(
             exitCode: process.terminationStatus,
             stdout: String(data: outData, encoding: .utf8) ?? "",

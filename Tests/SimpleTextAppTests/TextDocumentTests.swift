@@ -142,6 +142,13 @@ struct TextDocumentTests {
         textView.goTo(line: 2, column: 6, index: index)
         #expect(textView.selectedRange().location == 11) // "alpha\n" (6) + 5 = offset 11
     }
+
+    @Test("AppVersion unbundled fallback matches release version without dev placeholder")
+    func appVersionUnbundledFallback() {
+        #expect(AppVersion.short == AppVersion.fallbackVersion)
+        #expect(AppVersion.short != "dev")
+        #expect(AppVersion.description.hasPrefix("SimpleText \(AppVersion.fallbackVersion)"))
+    }
 }
 
 @Suite("Syntax highlighting in the editor")

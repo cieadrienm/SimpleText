@@ -2,6 +2,9 @@
 
 ## À venir
 
+- **Robustesse `SimpleUpdater`, version CLI & `Preferences` (Passe 4)** :
+  - Déport de la vérification SHA-256, de l’extraction `ditto` et du contrôle `codesign` hors `@MainActor` (`Task.detached`) et drainage concurrent stdout/stderr avant `waitUntilExit()` dans `SimpleUpdater` (zéro blocage UI et zéro deadlock > 64 Ko).
+  - Remplacement du repli `"dev"` par `"0.11.1"` dans `AppVersion.short` (`SimpleText --version` affiche `SimpleText 0.11.1` hors bundle), suppression des casts forcés `as! T` dans `Preferences`, nettoyage incrémental `lproj` dans `Scripts/bundle.sh`, et ajout de `Esc` (`.cancelAction`) / `.accessibilityLabel` / `.monospacedDigit()` dans `UpdateView`.
 - **Fiabilité Markdown, encodages & TextKit 2 (Passe 3)** :
   - Conservation complète de l’état multi-lignes des lexers embarqués dans les blocs de code Markdown (chaînes multi-lignes Swift/Python, commentaires imbriqués) via un champ `LexState.fence` dédié, et respect strict de CommonMark 4.5 pour la fermeture des clôtures (` ``` ` avec texte suiveur ne ferme plus prématurément le bloc).
   - Prise en charge des parenthèses équilibrées dans les URL de liens Markdown (`[Swift](https://…/Swift_(programming_language))`) et mise en forme des spans de code occupant toute une ligne (`` `code` ``).

@@ -11,10 +11,12 @@ enum AppVersion {
 
     static let name = "SimpleText"
     static let bundleIdentifier = "net.cieadrienm.simpletext"
+    /// Fallback version when running unbundled (`swift run` / CLI), matching `VERSION` in `Scripts/bundle.sh`.
+    static let fallbackVersion = "0.11.1"
 
     static var short: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        guard let version, !version.isEmpty, !version.hasPrefix("@") else { return "dev" }
+        guard let version, !version.isEmpty, !version.hasPrefix("@") else { return fallbackVersion }
         return version
     }
 

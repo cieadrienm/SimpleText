@@ -446,7 +446,7 @@ struct UpdateView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(Theme.green.swiftUI)
                 Text(L("SimpleText est à jour (v\(current)).", "SimpleText is up to date (v\(current))."))
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(Theme.text.swiftUI)
             }
         case .updateAvailable(let release):
@@ -454,7 +454,7 @@ struct UpdateView: View {
                 Image(systemName: "arrow.up.circle.fill")
                     .foregroundStyle(Theme.accent.swiftUI)
                 Text(L("Nouvelle version disponible : v\(release.version)", "New version available: v\(release.version)"))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Theme.accent.swiftUI)
             }
         case .downloading(let release):
@@ -462,7 +462,7 @@ struct UpdateView: View {
                 ProgressView()
                     .controlSize(.small)
                 Text(L("Téléchargement de v\(release.version)…", "Downloading v\(release.version)…"))
-                    .font(.system(size: 12))
+                    .font(.system(size: 12).monospacedDigit())
                     .foregroundStyle(Theme.textDim.swiftUI)
             }
         case .installing(let release):
@@ -470,7 +470,7 @@ struct UpdateView: View {
                 ProgressView()
                     .controlSize(.small)
                 Text(L("Vérification et installation de v\(release.version)…", "Verifying and installing v\(release.version)…"))
-                    .font(.system(size: 12))
+                    .font(.system(size: 12).monospacedDigit())
                     .foregroundStyle(Theme.textDim.swiftUI)
             }
         case .error(let message):
@@ -490,22 +490,29 @@ struct UpdateView: View {
         switch updater.state {
         case .updateAvailable(let release):
             Button(L("Plus tard", "Later"), action: close)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel(L("Reporter la mise à jour", "Postpone update"))
             Button(L("Mettre à jour et relancer", "Update & Relaunch")) {
                 Task { await updater.downloadAndInstall(release) }
             }
             .keyboardShortcut(.defaultAction)
+            .accessibilityLabel(L("Télécharger et installer la mise à jour", "Download and install update"))
         case .downloading, .installing:
             Button(L("Fermer", "Close"), action: close)
                 .disabled(true)
+                .accessibilityLabel(L("Fermer la fenêtre de mise à jour", "Close update window"))
         case .error:
             Button(L("Réessayer", "Retry")) {
                 Task { await updater.checkForUpdates(userInitiated: true) }
             }
+            .accessibilityLabel(L("Vérifier à nouveau les mises à jour", "Check for updates again"))
             Button("OK", action: close)
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel(L("Fermer la fenêtre de mise à jour", "Close update window"))
         default:
             Button("OK", action: close)
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel(L("Fermer la fenêtre de mise à jour", "Close update window"))
         }
     }
 }

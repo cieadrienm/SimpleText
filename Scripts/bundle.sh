@@ -37,8 +37,9 @@ fi
 cp Resources/icon.icns "$APP/Contents/Resources/"
 cp -R Resources/Help "$APP/Contents/Resources/Help"
 # Localisations: AppKit shows its own strings (Sans titre / Untitled, Ouvrir / Open…) in French or English.
-cp -R Resources/fr.lproj "$APP/Contents/Resources/fr.lproj"
-cp -R Resources/en.lproj "$APP/Contents/Resources/en.lproj"
+rm -rf "$APP/Contents/Resources/fr.lproj" "$APP/Contents/Resources/en.lproj"
+cp -R Resources/fr.lproj "$APP/Contents/Resources/"
+cp -R Resources/en.lproj "$APP/Contents/Resources/"
 cp "$PRODUCTS/SimpleText" "$APP/Contents/MacOS/SimpleText"
 
 # Signing. A real identity keeps the app's identity stable across rebuilds, so macOS remembers its permissions.

@@ -49,9 +49,15 @@ enum Preferences {
 
     /// The stored value, or the default when nothing was stored or registered yet (tests, first launch).
     /// Booleans go through `bool(forKey:)`: a `-key 1` on the command line arrives as a string.
-    private static func value<T>(_ key: String) -> T {
-        if T.self == Bool.self, store.object(forKey: key) != nil { return store.bool(forKey: key) as! T }
-        return (store.object(forKey: key) as? T) ?? (defaults[key] as! T)
+    private static func boolValue(_ key: String, fallback: Bool) -> Bool {
+        if store.object(forKey: key) != nil { return store.bool(forKey: key) }
+        return (defaults[key] as? Bool) ?? fallback
+    }
+
+    private static func value<T>(_ key: String, fallback: T) -> T {
+        if let stored = store.object(forKey: key) as? T { return stored }
+        if let def = defaults[key] as? T { return def }
+        return fallback
     }
 
     static var language: AppLanguage {
@@ -76,26 +82,26 @@ enum Preferences {
         NotificationCenter.default.post(name: changed, object: nil)
     }
 
-    static var fontSize: CGFloat { CGFloat(value(Key.fontSize) as Double) }
-    static var fontName: String { value(Key.fontName) }
-    static var tabWidth: Int { max(1, value(Key.tabWidth)) }
-    static var indentWithTabs: Bool { value(Key.indentWithTabs) }
-    static var wordWrap: Bool { value(Key.wordWrap) }
-    static var showLineNumbers: Bool { value(Key.showLineNumbers) }
-    static var highlightCurrentLine: Bool { value(Key.highlightCurrentLine) }
-    static var autoIndent: Bool { value(Key.autoIndent) }
-    static var hideMarkdownMarkup: Bool { value(Key.hideMarkdownMarkup) }
+    static var fontSize: CGFloat { CGFloat(value(Key.fontSize, fallback: 13.0)) }
+    static var fontName: String { value(Key.fontName, fallback: "") }
+    static var tabWidth: Int { max(1, value(Key.tabWidth, fallback: 4)) }
+    static var indentWithTabs: Bool { boolValue(Key.indentWithTabs, fallback: false) }
+    static var wordWrap: Bool { boolValue(Key.wordWrap, fallback: true) }
+    static var showLineNumbers: Bool { boolValue(Key.showLineNumbers, fallback: true) }
+    static var highlightCurrentLine: Bool { boolValue(Key.highlightCurrentLine, fallback: true) }
+    static var autoIndent: Bool { boolValue(Key.autoIndent, fallback: true) }
+    static var hideMarkdownMarkup: Bool { boolValue(Key.hideMarkdownMarkup, fallback: false) }
     static var defaultEncoding: String.Encoding {
-        let raw: Int = value(Key.defaultEncoding)
+        let raw: Int = value(Key.defaultEncoding, fallback: Int(String.Encoding.utf8.rawValue))
         return raw > 0 ? String.Encoding(rawValue: UInt(raw)) : .utf8
     }
-    static var defaultLineEnding: LineEnding { LineEnding(rawValue: value(Key.defaultLineEnding)) ?? .lf }
+    static var defaultLineEnding: LineEnding { LineEnding(rawValue: value(Key.defaultLineEnding, fallback: LineEnding.lf.rawValue)) ?? .lf }
     static var showHiddenFiles: Bool {
-        get { value(Key.showHiddenFiles) }
+        get { boolValue(Key.showHiddenFiles, fallback: false) }
         set { store.set(newValue, forKey: Key.showHiddenFiles) }
     }
     static var autoCheckUpdates: Bool {
-        get { value(Key.autoCheckUpdates) }
+        get { boolValue(Key.autoCheckUpdates, fallback: true) }
         set { store.set(newValue, forKey: Key.autoCheckUpdates) }
     }
     static var indentStyle: IndentStyle { IndentStyle(usesTabs: indentWithTabs, width: tabWidth) }
